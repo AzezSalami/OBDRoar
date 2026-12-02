@@ -127,7 +127,18 @@ class ObdSession(val transport: ObdTransport) {
     suspend fun readPidFast(pid: PidDef): Double? {
         if (singleReplyWorks != false) {
             val cmd = "01%02X1".format(pid.code)
-            val data = parseMode01(send(cmd), cmd, pid.code).firstOrNull { it.size >= pid.bytes }
+            val raw = if (singleReplyWorks == true) send(cmd) else {
+                // Some cheap clones never answer the suffixed form at all. Treat a timeout on
+                // the first try as "not supported" instead of a dead connection.
+                try {
+                    send(cmd, 2500)
+                } catch (e: IOException) {
+                    singleReplyWorks = false
+                    // any late reply is dropped by the transport before the next command
+                    return readPid(pid)
+                }
+            }
+            val data = parseMode01(raw, cmd, pid.code).firstOrNull { it.size >= pid.bytes }
             if (data != null) {
                 singleReplyWorks = true
                 return pid.formula(data)
