@@ -57,6 +57,11 @@ class EngineSoundEngine {
     @Volatile private var extTime = 0L
     @Volatile private var extSlope = 0f
     @Volatile private var extInterval = 0.15f
+    /**
+     * How strongly the car's RPM changes are exaggerated in the sound (1 = true to the car).
+     * Revs above idle are multiplied, so 2× turns 1000 rpm above idle into 2000 above idle.
+     */
+    @Volatile var rpmSensitivity: Float = 1f
     @Volatile var volume: Float = 0.8f
     @Volatile var turbo: Boolean = false
     @Volatile var popsAndBangs: Boolean = true
@@ -205,7 +210,10 @@ class EngineSoundEngine {
                     // sound doesn't lag behind, then ease quickly toward that estimate.
                     val since = (System.nanoTime() - extTime) / 1e9f
                     val ahead = min(since, min(extInterval, 0.3f))
-                    val predicted = (ext + extSlope * ahead).coerceIn(0f, p.redline * 1.1f)
+                    val carRpm = ext + extSlope * ahead
+                    val sens = rpmSensitivity
+                    val scaled = if (carRpm > p.idleRpm) p.idleRpm + (carRpm - p.idleRpm) * sens else carRpm
+                    val predicted = scaled.coerceIn(0f, p.redline * 1.02f)
                     rpmInternal += (predicted - rpmInternal) * min(1f, dt * 14f)
                     limiter = false
                 } else {

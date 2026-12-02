@@ -120,7 +120,30 @@ fun SoundScreen(vm: MainViewModel) {
             }
         }
 
-        if (!sound.follow) {
+        if (sound.follow) {
+            SectionCard(title = "RPM sensitivity") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Real", fontSize = 12.sp, color = RoarColors.TextDim)
+                    Slider(
+                        value = sound.sensitivity,
+                        onValueChange = vm::setSensitivity,
+                        valueRange = 1f..3f,
+                        steps = 7,
+                        modifier = Modifier.weight(1f).padding(horizontal = 10.dp)
+                    )
+                    Text(
+                        String.format(java.util.Locale.US, "%.2f×", sound.sensitivity),
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Text(
+                    "Higher makes small changes in your car's revs sound bigger. At 2×, 1000 rpm above idle " +
+                        "sounds like 2000 above idle. The sound tops out at the engine's redline.",
+                    fontSize = 12.sp, color = RoarColors.TextDim
+                )
+            }
+        } else {
             SectionCard(title = "Gas pedal") {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ThrottlePedal(

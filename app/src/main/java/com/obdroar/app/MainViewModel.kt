@@ -75,6 +75,8 @@ data class SoundUi(
     val turbo: Boolean = false,
     val pops: Boolean = true,
     val volume: Float = 0.8f,
+    /** 1..3, how much the car's RPM changes are exaggerated in the sound. */
+    val sensitivity: Float = 1f,
     val cruise: Float = 0f,
 )
 
@@ -103,6 +105,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ---- history (saved readings)
     val history = HistoryRepository(app)
     private val prefs = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    init {
+        val sens = prefs.getFloat("rpm_sensitivity", 1f).coerceIn(1f, 3f)
+        engine.rpmSensitivity = sens
+        _sound.update { it.copy(sensitivity = sens) }
+    }
 
     private val _recordHistory = MutableStateFlow(prefs.getBoolean("record_history", true))
     val recordHistory: StateFlow<Boolean> = _recordHistory.asStateFlow()
@@ -356,6 +364,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun setTurbo(on: Boolean) { engine.turbo = on; _sound.update { it.copy(turbo = on) } }
     fun setPops(on: Boolean) { engine.popsAndBangs = on; _sound.update { it.copy(pops = on) } }
     fun setVolume(v: Float) { engine.volume = v; _sound.update { it.copy(volume = v) } }
+    fun setSensitivity(v: Float) {
+        val sens = v.coerceIn(1f, 3f)
+        engine.rpmSensitivity = sens
+        _sound.update { it.copy(sensitivity = sens) }
+        prefs.edit().putFloat("rpm_sensitivity", sens).apply()
+    }
 
     private fun applyManualThrottle() {
         if (!_sound.value.follow) engine.throttle = maxOf(pedal, _sound.value.cruise)
